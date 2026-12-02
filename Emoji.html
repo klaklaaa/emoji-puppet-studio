@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Puppet Studio" />
+  <title>Emoji Puppet Studio</title>
+  <style>
+    :root {
+      --bg: #fdf8f2;
+      --card: #ffffff;
+      --content: #f6efe6;
+      --border: #e7ddd0;
+      --fg: #241f1c;
+      --muted: #6e635a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Rounded Mplus 1c", "Nunito", "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    canvas { touch-action: none; display: block; }
+    .hidden { display: none !important; }
+
+    .rainbow-bar {
+      height: 5px;
+      width: 100%;
+      flex-shrink: 0;
+      background: linear-gradient(90deg, #ff6b4a 0%, #fbbf24 22%, #34d399 44%, #38bdf8 66%, #a78bfa 84%, #f472b6 100%);
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      background: linear-gradient(135deg, #ff6b4a, #fbbf24);
+      box-shadow: 0 2px 6px rgba(255, 107, 74, 0.25);
+    }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.2; }
+    .brand p { margin: 0; font-size: 11px; color: var(--muted); }
+
+    .mode-nav {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--content); padding: 4px;
+      border-radius: 999px; border: 1px solid var(--border);
+    }
+    .mode-btn {
+      border: none; background: transparent; color: var(--fg);
+      padding: 7px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+
+    .kid-btn {
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+    .kid-btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
+    .kid-btn:active { transform: scale(0.96); }
+
+    .btn-gradient-warm {
+      border: none; color: #fff; font-weight: 800; font-size: 12px;
+      padding: 8px 14px; border-radius: 999px; cursor: pointer;
+      background: linear-gradient(135deg, #f59e0b, #ff6b4a);
+      box-shadow: 0 2px 8px rgba(255, 107, 74, 0.3);
+    }
+    .btn-gradient-teal {
+      border: none; color: #fff; font-weight: 800; font-size: 12px;
+      padding: 8px 16px; border-radius: 999px; cursor: pointer;
+      background: linear-gradient(135deg, #14b8a6, #0ea5e9);
+      box-shadow: 0 2px 8px rgba(20, 184, 166, 0.3);
+    }
+    .btn-gradient-pink {
+      border: none; color: #fff; font-weight: 800; font-size: 12px;
+      padding: 8px 16px; border-radius: 999px; cursor: pointer;
+      background: linear-gradient(135deg, #ec4899, #ff6b4a);
+      box-shadow: 0 2px 8px rgba(236, 72, 153, 0.3);
+    }
+
+    main {
+      flex: 1; min-height: 0; display: flex; flex-direction: row; overflow: hidden;
+    }
+
+    #emoji-sidebar {
+      width: 260px; flex-shrink: 0;
+      background: var(--card); border-right: 1px solid var(--border);
+      padding: 10px; display: flex; flex-direction: column; gap: 8px;
+      overflow: hidden;
+    }
+    .sidebar-head { display: flex; align-items: center; justify-content: space-between; }
+    .sidebar-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #ff6b4a; }
+    .sidebar-sub { font-size: 11px; color: var(--muted); }
+
+    #emoji-cats {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; flex-shrink: 0;
+      scrollbar-width: none;
+    }
+    #emoji-cats::-webkit-scrollbar { display: none; }
+    .cat-pill {
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      white-space: nowrap; border: 2px solid transparent; cursor: pointer;
+    }
+
+    #emoji-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      overflow-y: auto; align-content: start; flex: 1; padding-right: 2px;
+    }
+    .emoji-tile {
+      aspect-ratio: 1; border-radius: 14px; border: 2px solid transparent;
+      font-size: 26px; display: flex; align-items: center; justify-content: center;
+      cursor: grab;
+    }
+
+    .stage-col {
+      flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
+    }
+
+    .toolbar {
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 7px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      flex-shrink: 0;
+    }
+    .tool-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      border: 2px solid var(--border); background: var(--bg); color: var(--fg);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+      min-height: 34px;
+    }
+    .spacer { flex: 1; }
+    .name-input {
+      padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      border: 2px solid var(--border); background: var(--bg); color: var(--fg);
+      width: 145px;
+    }
+
+    .swatches { display: flex; align-items: center; gap: 5px; margin-left: 4px; }
+    .swatch-btn {
+      width: 26px; height: 26px; border-radius: 50%; border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.18); cursor: pointer;
+    }
+    #s-color-picker {
+      width: 28px; height: 28px; border: none; background: transparent; padding: 0; cursor: pointer;
+    }
+
+    #hint-bar {
+      padding: 5px 12px; font-size: 12px; color: var(--muted);
+      background: var(--content); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-shrink: 0;
+    }
+    #rig-badge {
+      font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 999px; color: #fff;
+      background: #14b8a6; white-space: nowrap;
+    }
+
+    #canvas-wrap {
+      flex: 1; min-height: 0;
+      display: flex; align-items: flex-start; justify-content: center;
+      padding: 10px; overflow-y: auto; overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      background: var(--bg);
+    }
+    #canvas-frame {
+      position: relative; border-radius: 20px; overflow: hidden;
+      border: 2px solid var(--border); background: var(--card);
+      box-shadow: 0 4px 18px rgba(36, 31, 28, 0.08);
+      flex-shrink: 0;
+    }
+    .canvas-frame-build { width: 100%; max-width: 720px; }
+    .canvas-frame-scene { width: 100%; max-width: 1040px; }
+    #studio-canvas { width: 100%; height: auto; display: block; }
+
+    #character-tray-wrap {
+      background: var(--card); border-top: 1px solid var(--border);
+      padding: 7px 12px; display: flex; align-items: center; gap: 10px;
+      overflow-x: auto; flex-shrink: 0;
+    }
+    .tray-meta { flex-shrink: 0; padding-right: 10px; border-right: 1px solid var(--border); }
+    #tray-title { font-size: 12px; font-weight: 800; color: #ec4899; }
+    #tray-subtitle { font-size: 11px; color: var(--muted); }
+    #character-tray { display: flex; align-items: center; gap: 8px; }
+    .tray-card {
+      flex-shrink: 0; display: flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 16px; border: 2px solid var(--border);
+      cursor: pointer; text-align: left;
+    }
+    .tray-card-icon { font-size: 22px; }
+    .tray-card-name { font-size: 12px; font-weight: 800; line-height: 1.2; color: var(--fg); }
+    .tray-card-parts { font-size: 11px; font-weight: 700; }
+
+    /* Tablet portrait & mobile layout */
+    @media (max-width: 900px) {
+      main { flex-direction: column-reverse; }
+      #emoji-sidebar {
+        width: 100%; height: 210px;
+        border-right: none; border-top: 1px solid var(--border);
+      }
+      #emoji-grid { grid-template-columns: repeat(7, 1fr); }
+      .brand p { display: none; }
+    }
+    @media (max-width: 560px) {
+      #emoji-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="rainbow-bar"></div>
+
+  <header>
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">🎭</span>
+      <div>
+        <h1>Emoji Puppet Studio</h1>
+        <p>Build · Auto-Rig · Play!</p>
+      </div>
+    </div>
+
+    <nav class="mode-nav" aria-label="Studio Modes">
+      <button id="tab-build" type="button" class="mode-btn kid-btn">🎨 1. Build</button>
+      <button id="tab-rig" type="button" class="mode-btn kid-btn">🦴 2. Rig</button>
+      <button id="tab-scene" type="button" class="mode-btn kid-btn">🎬 3. Scene</button>
+    </nav>
+
+    <button id="btn-new-char" type="button" class="kid-btn btn-gradient-warm">✨ New Puppet</button>
+  </header>
+
+  <main>
+    <aside id="emoji-sidebar">
+      <div class="sidebar-head">
+        <span class="sidebar-title">Sticker Box</span>
+        <span class="sidebar-sub">Tap or drag</span>
+      </div>
+      <div id="emoji-cats"></div>
+      <div id="emoji-grid"></div>
+    </aside>
+
+    <section class="stage-col">
+      <!-- Build Toolbar -->
+      <div id="toolbar-build" class="toolbar">
+        <button id="b-multi" type="button" class="tool-btn" data-tint="#0ea5e9">☑ Multi-Select</button>
+        <button id="b-sel-all" type="button" class="tool-btn" data-tint="#ec4899">✨ All</button>
+        <button id="b-undo" type="button" class="tool-btn" data-tint="#38bdf8">↩ Undo</button>
+        <button id="b-fwd" type="button" class="tool-btn" data-tint="#10b981">⬆ Front</button>
+        <button id="b-bwd" type="button" class="tool-btn" data-tint="#10b981">⬇ Back</button>
+        <button id="b-flip" type="button" class="tool-btn" data-tint="#a78bfa">↔ Flip</button>
+        <button id="b-dup" type="button" class="tool-btn" data-tint="#f59e0b">⧉ Copy</button>
+        <button id="b-del" type="button" class="tool-btn" data-tint="#f43f5e">🗑 Delete</button>
+        <button id="b-clear" type="button" class="tool-btn" data-tint="#94a3b8">Clear</button>
+        <div class="spacer"></div>
+        <button id="b-go-rig" type="button" class="kid-btn btn-gradient-teal">✨ Rig Character →</button>
+      </div>
+
+      <!-- Rig Toolbar -->
+      <div id="toolbar-rig" class="toolbar hidden">
+        <button id="r-tool-select" type="button" class="tool-btn" data-tint="#ff6b4a">📍 Move Pins</button>
+        <button id="r-tool-add" type="button" class="tool-btn" data-tint="#14b8a6">➕ Add Joint</button>
+        <button id="r-tool-del" type="button" class="tool-btn" data-tint="#f43f5e">✖ Delete Joint</button>
+        <button id="r-tool-lock" type="button" class="tool-btn" data-tint="#8b5cf6">🔒 Lock 2 Pieces</button>
+        <button id="r-tool-test" type="button" class="tool-btn" data-tint="#f59e0b">🪄 Test Wiggle</button>
+        <button id="r-reset-pose" type="button" class="tool-btn hidden" data-tint="#38bdf8">↺ Reset Pose</button>
+        <button id="r-reauto" type="button" class="tool-btn" data-tint="#10b981">🔄 Auto-Rig</button>
+        <div class="spacer"></div>
+        <input id="r-char-name" type="text" value="Sunny Star" placeholder="Character Name" class="name-input" />
+        <button id="r-save" type="button" class="kid-btn btn-gradient-pink">💾 Save &amp; Play</button>
+      </div>
+
+      <!-- Scene Toolbar -->
+      <div id="toolbar-scene" class="toolbar hidden">
+        <span style="font-size:12px;font-weight:800;color:#ec4899;margin-right:4px;">World:</span>
+        <button data-preset="park" type="button" class="preset-btn tool-btn" data-tint="#22c55e">🌳 Park</button>
+        <button data-preset="forest" type="button" class="preset-btn tool-btn" data-tint="#14b8a6">🌲 Forest</button>
+        <button data-preset="mall" type="button" class="preset-btn tool-btn" data-tint="#ec4899">🛍️ Mall</button>
+        <button data-preset="bedroom" type="button" class="preset-btn tool-btn" data-tint="#f59e0b">🏠 Room</button>
+        <div class="swatches">
+          <button data-solid="#fef3c7" type="button" class="swatch-btn kid-btn" style="background:#fef3c7" title="Buttercream"></button>
+          <button data-solid="#dbeafe" type="button" class="swatch-btn kid-btn" style="background:#dbeafe" title="Sky"></button>
+          <button data-solid="#fce7f3" type="button" class="swatch-btn kid-btn" style="background:#fce7f3" title="Blossom"></button>
+          <button data-solid="#dcfce7" type="button" class="swatch-btn kid-btn" style="background:#dcfce7" title="Mint"></button>
+          <input id="s-color-picker" type="color" value="#fef3c7" title="Custom background color" />
+        </div>
+        <div class="spacer"></div>
+        <div id="scene-char-actions" class="hidden" style="display:flex;align-items:center;gap:5px;">
+          <button id="s-flip" type="button" class="tool-btn" data-tint="#a78bfa">↔ Flip</button>
+          <button id="s-grow" type="button" class="tool-btn" data-tint="#10b981">＋</button>
+          <button id="s-shrink" type="button" class="tool-btn" data-tint="#38bdf8">－</button>
+          <button id="s-reset" type="button" class="tool-btn" data-tint="#f59e0b">↺ Pose</button>
+          <button id="s-remove" type="button" class="tool-btn" data-tint="#f43f5e">🗑</button>
+        </div>
+      </div>
+
+      <div id="hint-bar">
+        <span id="hint-text">Drag empty space to select multiple emojis, or use Multi-Select.</span>
+        <span id="rig-badge" class="hidden"></span>
+      </div>
+
+      <div id="canvas-wrap">
+        <div id="canvas-frame" class="canvas-frame-build">
+          <canvas id="studio-canvas" width="720" height="1500"></canvas>
+        </div>
+      </div>
+
+      <div id="character-tray-wrap">
+        <div class="tray-meta">
+          <div id="tray-title">Saved Puppets</div>
+          <div id="tray-subtitle">Tap to edit</div>
+        </div>
+        <div id="character-tray"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'emoji_puppet_studio_ipad_v1';
+    const MAX_SCENE_CHARS = 5;
+
+    const EMOJI_CATEGORIES = [
+      { id: 'faces', label: 'Faces', icon: '😊', emojis: ['😊','😄','🥰','🤩','😎','🥳','😜','🥺','😇','🤔','😮','😴','😺','😸','😻','🦊','🐻','🐼','🐰','🐸','🦄','🐶','🐱','🦁','🤖','👻','🌞','👾'] },
+      { id: 'hair', label: 'Hats', icon: '🎀', emojis: ['🎀','👑','🎩','👒','🧢','🎓','🌸','🌺','🌻','🦋','⭐','🌟','🎧','👓','🕶️','🌈','☁️','🔥','❄️','🍄','🍓','💎','🪄','🌼'] },
+      { id: 'bodies', label: 'Outfits', icon: '👗', emojis: ['👗','👕','👚','🧥','🥼','🦺','👘','🥻','🩱','🩳','👖','🎒','🧸','❤️','🩷','💜','💙','💚','💛','🧡','⭐','🌙','🫧','🧁'] },
+      { id: 'limbs', label: 'Limbs', icon: '🤚', emojis: ['🤚','✋','👋','✌️','🫶','👍','👊','💪','🦾','🦵','🦶','👟','🥾','🥿','👠','👢','🛼','⛸️','🧤','🧦','🐾','🪽','🪶','🦴'] },
+      { id: 'props', label: 'Props', icon: '🪄', emojis: ['🪄','⚔️','🛡️','🎸','🎤','🎨','📚','📱','🍦','🍭','🍕','🧋','🎈','🎉','🪁','⚽','🏀','🛹','🚀','🏰','🌷','✨','🎁','🍩'] },
+      { id: 'shapes', label: 'Shapes', icon: '🟡', emojis: ['🔴','🟠','🟡','🟢','🔵','🟣','🟤','⚫','⚪','🟥','🟧','🟨','🟩','🟦','🟪','🔶','🔷','🔺','💗','💖','⚡','💥','💫','🌀'] },
+    ];
+
+    const CAT_COLORS = { faces: '#f59e0b', hair: '#ec4899', bodies: '#3b82f6', limbs: '#10b981', props: '#8b5cf6', shapes: '#ff6b4a' };
+    const TRAY_ACCENTS = ['#ff6b4a', '#14b8a6', '#ec4899', '#f59e0b', '#8b5cf6', '#38bdf8'];
+
+    function getPieceBounds(p) {
+      const halfW = p.fontSize * Math.abs(p.scaleX) * 0.48;
+      const halfH = p.fontSize * Math.abs(p.scaleY) * 0.48;
+      const rad = (p.rotation * Math.PI) / 180;
+      const cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+      const extX = halfW * cos + halfH * sin, extY = halfW * sin + halfH * cos;
+      const width = extX * 2, height = extY * 2;
+      return { left: p.x - extX, top: p.y - extY, right: p.x + extX, bottom: p.y + extY, width, height, cx: p.x, cy: p.y, area: width * height };
+    }
+
+    function mergeBounds(boxes) {
+      let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+      for (const b of boxes) {
+        if (b.left < left) left = b.left;
+        if (b.top < top) top = b.top;
+        if (b.right > right) right = b.right;
+        if (b.bottom > bottom) bottom = b.bottom;
+      }
+      const width = Math.max(1, right - left), height = Math.max(1, bottom - top);
+      return { left, top, right, bottom, width, height, cx: (left + right) / 2, cy: (top + bottom) / 2, area: width * height };
+    }
+
+    function boxDistance(a, b) {
+      const dx = Math.max(0, Math.max(a.left - b.right, b.left - a.right));
+      const dy = Math.max(0, Math.max(a.top - b.bottom, b.top - a.bottom));
+      return Math.hypot(dx, dy);
+    }
+
+    function overlapRatio(a, b) {
+      const ix = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+      const iy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+      return (ix * iy) / Math.max(1, Math.min(a.area, b.area));
+    }
+
+    function computeContactPivot(parentBox, childBox) {
+      const ixL = Math.max(parentBox.left, childBox.left), ixR = Math.min(parentBox.right, childBox.right);
+      const iyT = Math.max(parentBox.top, childBox.top), iyB = Math.min(parentBox.bottom, childBox.bottom);
+      if (ixR > ixL && iyB > iyT) return { x: (ixL + ixR) / 2, y: (iyT + iyB) / 2 };
+      const px = Math.max(parentBox.left, Math.min(childBox.cx, parentBox.right));
+      const py = Math.max(parentBox.top, Math.min(childBox.cy, parentBox.bottom));
+      const cx = Math.max(childBox.left, Math.min(px, childBox.right));
+      const cy = Math.max(childBox.top, Math.min(py, childBox.bottom));
+      return { x: (px + cx) / 2, y: (py + cy) / 2 };
+    }
+
+    class UnionFind {
+      constructor(ids) { this.p = new Map(ids.map(id => [id, id])); }
+      find(id) { let cur = id; while (this.p.get(cur) !== cur) cur = this.p.get(cur); this.p.set(id, cur); return cur; }
+      union(a, b) { const ra = this.find(a), rb = this.find(b); if (ra !== rb) this.p.set(rb, ra); }
+    }
+
+    function autoRigPieces(piecesMap, manualLocks = []) {
+      const pieces = Object.values(piecesMap);
+      if (!pieces.length) return { nodes: {}, rootNodeId: '' };
+      const pBounds = new Map(pieces.map(p => [p.id, getPieceBounds(p)]));
+      const uf = new UnionFind(pieces.map(p => p.id));
+      for (const [a, b] of manualLocks) if (piecesMap[a] && piecesMap[b]) uf.union(a, b);
+
+      const buildClusters = () => {
+        const m = new Map();
+        for (const p of pieces) { const r = uf.find(p.id); if (!m.has(r)) m.set(r, []); m.get(r).push(p.id); }
+        return Array.from(m.entries()).map(([id, pieceIds]) => ({ id, pieceIds, bounds: mergeBounds(pieceIds.map(pid => pBounds.get(pid))) }));
+      };
+
+      let clusters = buildClusters();
+      if (clusters.length === 1) {
+        const only = clusters[0];
+        return { rootNodeId: 'node_torso', nodes: { node_torso: { id: 'node_torso', role: 'torso', label: 'Torso', pieceIds: only.pieceIds, parentId: null, pivot: { x: only.bounds.cx, y: only.bounds.cy }, restRotation: 0, isAutoDetected: true } } };
+      }
+
+      const overall = mergeBounds(clusters.map(c => c.bounds));
+      const maxArea = Math.max(...clusters.map(c => c.bounds.area));
+      const maxSpan = Math.max(1, Math.hypot(overall.width, overall.height));
+      let torsoCluster = clusters[0], bestScore = -Infinity;
+      for (const c of clusters) {
+        const score = (c.bounds.area / maxArea) * 0.5 + (1 - Math.min(1, Math.hypot(c.bounds.cx - overall.cx, c.bounds.cy - overall.cy) / (maxSpan * 0.65))) * 0.35 + (1 - Math.min(1, (Math.abs(c.bounds.cy - overall.cy) / Math.max(1, overall.height)) * 1.4)) * 0.15;
+        if (score > bestScore) { bestScore = score; torsoCluster = c; }
+      }
+
+      const torsoBox = torsoCluster.bounds;
+      const upperCands = clusters.filter(c => c.id !== torsoCluster.id && c.bounds.cy < torsoBox.cy - torsoBox.height * 0.18 && Math.abs(c.bounds.cx - torsoBox.cx) < torsoBox.width * 1.15);
+      let headAnchorId = null;
+      if (upperCands.length > 0) {
+        upperCands.sort((a, b) => (b.bounds.area - Math.abs(b.bounds.cx - torsoBox.cx) * 20) - (a.bounds.area - Math.abs(a.bounds.cx - torsoBox.cx) * 20));
+        const headAnchor = upperCands[0];
+        headAnchorId = headAnchor.id;
+        const members = new Set(headAnchor.pieceIds);
+        let merged = true;
+        while (merged) {
+          merged = false;
+          const curBox = mergeBounds(Array.from(members).map(pid => pBounds.get(pid)));
+          for (const cand of upperCands) {
+            if (cand.pieceIds.every(pid => members.has(pid))) continue;
+            if (overlapRatio(curBox, cand.bounds) >= 0.18 || (boxDistance(curBox, cand.bounds) <= 6 && cand.bounds.bottom <= torsoBox.top + torsoBox.height * 0.25)) {
+              for (const pid of cand.pieceIds) { uf.union(headAnchor.pieceIds[0], pid); members.add(pid); }
+              merged = true;
+            }
+          }
+        }
+      }
+
+      clusters = buildClusters();
+      const torsoKey = uf.find(torsoCluster.pieceIds[0]);
+      const headKey = headAnchorId ? uf.find(headAnchorId) : null;
+      const byKey = new Map(clusters.map(c => [c.id, c]));
+      const finalTorso = byKey.get(torsoKey);
+      const attached = new Set([finalTorso.id]);
+      const parentOf = new Map([[finalTorso.id, null]]);
+      if (headKey && headKey !== finalTorso.id && byKey.has(headKey)) { attached.add(headKey); parentOf.set(headKey, finalTorso.id); }
+
+      while (attached.size < clusters.length) {
+        let bestU = null, bestP = null, bestCost = Infinity;
+        for (const cand of clusters) {
+          if (attached.has(cand.id)) continue;
+          const torsoDist = boxDistance(finalTorso.bounds, cand.bounds);
+          const candFromT = Math.hypot(cand.bounds.cx - finalTorso.bounds.cx, cand.bounds.cy - finalTorso.bounds.cy);
+          for (const attId of attached) {
+            const att = byKey.get(attId);
+            const dist = boxDistance(att.bounds, cand.bounds);
+            const cDist = Math.hypot(att.bounds.cx - cand.bounds.cx, att.bounds.cy - cand.bounds.cy);
+            const ov = overlapRatio(att.bounds, cand.bounds);
+            const attFromT = Math.hypot(att.bounds.cx - finalTorso.bounds.cx, att.bounds.cy - finalTorso.bounds.cy);
+            const torsoBias = attId === finalTorso.id ? (torsoDist <= Math.max(finalTorso.bounds.width, finalTorso.bounds.height) * 0.35 ? -80 : -25) : 0;
+            const sidewaysPenalty = (attId !== finalTorso.id && attId !== headKey && candFromT <= attFromT + 12) ? 90 : 0;
+            const headPenalty = (attId === headKey && cand.bounds.cy > att.bounds.bottom) ? 60 : 0;
+            const cost = dist * 2 + cDist * 0.25 + torsoBias + sidewaysPenalty + headPenalty + (ov > 0.05 ? -35 : 0);
+            if (cost < bestCost) { bestCost = cost; bestU = cand.id; bestP = attId; }
+          }
+        }
+        if (!bestU || !bestP) break;
+        attached.add(bestU); parentOf.set(bestU, bestP);
+      }
+
+      const nodes = {}, keyToId = new Map();
+      let limbCount = 0;
+      for (const c of clusters) {
+        let nodeId, role, label;
+        if (c.id === finalTorso.id) { nodeId = 'node_torso'; role = 'torso'; label = 'Torso'; }
+        else if (c.id === headKey) { nodeId = 'node_head'; role = 'head'; label = 'Head'; }
+        else {
+          limbCount++; nodeId = 'node_limb_' + limbCount; role = 'limb';
+          const isLeft = c.bounds.cx < finalTorso.bounds.cx;
+          const isLower = c.bounds.cy > finalTorso.bounds.cy + finalTorso.bounds.height * 0.2;
+          label = isLower ? (isLeft ? 'Left Leg' : 'Right Leg') : (isLeft ? 'Left Arm' : 'Right Arm');
+        }
+        keyToId.set(c.id, nodeId);
+        const pKey = parentOf.get(c.id);
+        let pivot = { x: c.bounds.cx, y: c.bounds.cy };
+        if (pKey) {
+          const pClust = byKey.get(pKey);
+          if (role === 'head') {
+            const contact = computeContactPivot(pClust.bounds, c.bounds);
+            pivot = { x: (c.bounds.cx + contact.x) / 2, y: Math.min(c.bounds.bottom, pClust.bounds.top + pClust.bounds.height * 0.12) };
+          } else pivot = computeContactPivot(pClust.bounds, c.bounds);
+        }
+        nodes[nodeId] = { id: nodeId, role, label, pieceIds: c.pieceIds, parentId: null, pivot, restRotation: 0, angleLimits: role === 'head' ? { min: -45, max: 45 } : undefined, isAutoDetected: true };
+      }
+      for (const c of clusters) { const nid = keyToId.get(c.id); const pk = parentOf.get(c.id); nodes[nid].parentId = pk ? keyToId.get(pk) : null; }
+      return { nodes, rootNodeId: keyToId.get(finalTorso.id) };
+    }
+
+    function deleteJointNode(nodes, nodeId) {
+      const target = nodes[nodeId];
+      if (!target || !target.parentId || !nodes[target.parentId]) return nodes;
+      const parent = nodes[target.parentId], next = {};
+      for (const [id, n] of Object.entries(nodes)) {
+        if (id === nodeId) continue;
+        if (id === parent.id) next[id] = { ...n, pieceIds: Array.from(new Set([...n.pieceIds, ...target.pieceIds])), isAutoDetected: false };
+        else if (n.parentId === nodeId) next[id] = { ...n, parentId: parent.id };
+        else next[id] = n;
+      }
+      return next;
+    }
+
+    function addJointForPiece(nodes, pieces, pieceId) {
+      const host = Object.values(nodes).find(n => n.pieceIds.includes(pieceId));
+      if (!host || host.pieceIds.length <= 1 || !pieces[pieceId]) return { nodes, createdNodeId: null };
+      const rest = host.pieceIds.filter(id => id !== pieceId);
+      const pivot = computeContactPivot(mergeBounds(rest.map(id => getPieceBounds(pieces[id]))), getPieceBounds(pieces[pieceId]));
+      const newId = 'node_custom_' + Date.now().toString(36);
+      return { createdNodeId: newId, nodes: { ...nodes, [host.id]: { ...host, pieceIds: rest, isAutoDetected: false }, [newId]: { id: newId, role: 'limb', label: 'Joint ' + pieces[pieceId].emoji, pieceIds: [pieceId], parentId: host.id, pivot, restRotation: 0, isAutoDetected: false } } };
+    }
+
+    function lockTwoPieces(nodes, manualLocks, pieceA, pieceB) {
+      if (pieceA === pieceB) return { nodes, manualLocks };
+      const exists = manualLocks.some(([a, b]) => (a === pieceA && b === pieceB) || (a === pieceB && b === pieceA));
+      const nextLocks = exists ? manualLocks : [...manualLocks, [pieceA, pieceB]];
+      const nodeA = Object.values(nodes).find(n => n.pieceIds.includes(pieceA));
+      const nodeB = Object.values(nodes).find(n => n.pieceIds.includes(pieceB));
+      if (!nodeA || !nodeB || nodeA.id === nodeB.id) return { nodes, manualLocks: nextLocks };
+      const isAnc = (anc, desc) => { let cur = nodes[desc]?.parentId; while (cur) { if (cur === anc) return true; cur = nodes[cur]?.parentId; } return false; };
+      let keeper = nodeA, absorbed = nodeB;
+      if (nodeB.parentId === null || isAnc(nodeB.id, nodeA.id)) { keeper = nodeB; absorbed = nodeA; }
+      const nextNodes = {};
+      for (const [id, n] of Object.entries(nodes)) {
+        if (id === absorbed.id) continue;
+        if (id === keeper.id) nextNodes[id] = { ...n, pieceIds: Array.from(new Set([...n.pieceIds, ...absorbed.pieceIds])), isAutoDetected: false };
+        else if (n.parentId === absorbed.id) nextNodes[id] = { ...n, parentId: keeper.id };
+        else nextNodes[id] = n;
+      }
+      return { nodes: nextNodes, manualLocks: nextLocks };
+    }
+
+    const DEG2RAD = Math.PI / 180, RAD2DEG = 180 / Math.PI;
+    function normAngle(deg) { let a = ((deg + 180) % 360 + 360) % 360 - 180; return a === -180 ? 180 : a; }
+    function clampDelta(node, deg) { const n = normAngle(deg); return !node.angleLimits ? n : Math.max(node.angleLimits.min, Math.min(node.angleLimits.max, n)); }
+
+    function computeWorldTransforms(nodes, rootId, poseRotations, inst) {
+      const res = {};
+      if (!nodes[rootId]) return res;
+      const flipSign = inst.flipX ? -1 : 1;
+      const visit = (nid, parentW) => {
+        const node = nodes[nid]; if (!node) return;
+        const localRot = (node.restRotation + clampDelta(node, poseRotations[nid] || 0)) * flipSign;
+        if (!parentW) res[nid] = { pivotX: inst.x, pivotY: inst.y, worldRotation: localRot };
+        else {
+          const pNode = nodes[node.parentId];
+          const dx = (node.pivot.x - pNode.pivot.x) * inst.scale * flipSign;
+          const dy = (node.pivot.y - pNode.pivot.y) * inst.scale;
+          const rad = parentW.worldRotation * DEG2RAD, cos = Math.cos(rad), sin = Math.sin(rad);
+          res[nid] = { pivotX: parentW.pivotX + dx * cos - dy * sin, pivotY: parentW.pivotY + dx * sin + dy * cos, worldRotation: parentW.worldRotation + localRot };
+        }
+        for (const ch of Object.values(nodes)) if (ch.parentId === nid) visit(ch.id, res[nid]);
+      };
+      visit(rootId, null);
+      return res;
+    }
+
+    function solveTwoBoneIK(shoulderW, elbowRest, handRest, targetW, parentWorldRotDeg, scale, flipX) {
+      const flipSign = flipX ? -1 : 1;
+      const len1 = Math.max(1, Math.hypot(elbowRest.x, elbowRest.y) * scale);
+      const len2 = Math.max(1, Math.hypot(handRest.x, handRest.y) * scale);
+      const dx = targetW.x - shoulderW.x, dy = targetW.y - shoulderW.y;
+      const dist = Math.max(Math.abs(len1 - len2) + 0.5, Math.min(len1 + len2 - 0.5, Math.hypot(dx, dy)));
+      const cosA = Math.max(-1, Math.min(1, (len1 * len1 + dist * dist - len2 * len2) / (2 * len1 * dist)));
+      const cosB = Math.max(-1, Math.min(1, (len1 * len1 + len2 * len2 - dist * dist) / (2 * len1 * len2)));
+      const upperW = Math.atan2(dy, dx) - Math.acos(cosA);
+      const lowerRel = Math.PI - Math.acos(cosB);
+      const restUpper = Math.atan2(elbowRest.y, elbowRest.x * flipSign);
+      const restLower = Math.atan2(handRest.y, handRest.x * flipSign);
+      const restLowerRel = normAngle((restLower - restUpper) * RAD2DEG);
+      return {
+        upperDelta: normAngle(upperW * RAD2DEG - parentWorldRotDeg - restUpper * RAD2DEG) * flipSign,
+        lowerDelta: normAngle(lowerRel * RAD2DEG - restLowerRel) * flipSign
+      };
+    }
+
+    function makeStarter(id, name, list) {
+      const pieces = {}; for (const p of list) pieces[p.id] = p;
+      const { nodes, rootNodeId } = autoRigPieces(pieces);
+      return { id, name, pieces, nodes, rootNodeId, manualLocks: [], icon: list[1]?.emoji || list[0]?.emoji || '🎭' };
+    }
+
+    function createStarters() {
+      return [
+        makeStarter('starter_sunny', 'Sunny Star', [
+          { id: 's_torso', emoji: '👗', x: 360, y: 315, fontSize: 120, scaleX: 1, scaleY: 1, rotation: 0, zIndex: 1, flipX: false },
+          { id: 's_face', emoji: '🥰', x: 360, y: 208, fontSize: 90, scaleX: 1, scaleY: 1, rotation: 0, zIndex: 3, flipX: false },
+          { id: 's_bow', emoji: '🎀', x: 388, y: 165, fontSize: 50, scaleX: 1, scaleY: 1, rotation: 16, zIndex: 4, flipX: false },
+          { id: 's_larm', emoji: '👋', x: 278, y: 292, fontSize: 60, scaleX: 1, scaleY: 1, rotation: -18, zIndex: 2, flipX: true },
+          { id: 's_rarm', emoji: '🤚', x: 442, y: 292, fontSize: 60, scaleX: 1, scaleY: 1, rotation: 18, zIndex: 2, flipX: false },
+          { id: 's_wand', emoji: '🪄', x: 488, y: 264, fontSize: 54, scaleX: 1, scaleY: 1, rotation: 24, zIndex: 5, flipX: false },
+          { id: 's_lleg', emoji: '🛼', x: 330, y: 408, fontSize: 60, scaleX: 1, scaleY: 1, rotation: 0, zIndex: 0, flipX: true },
+          { id: 's_rleg', emoji: '🛼', x: 390, y: 408, fontSize: 60, scaleX: 1, scaleY: 1, rotation: 0, zIndex: 0, flipX: false },
+        ]),
+        makeStarter('starter_mochi', 'Captain Mochi', [
+          { id: 'm_torso', emoji: '🧥', x: 360, y: 315, fontSize: 116, scaleX: 1, scaleY: 1, rotation: 0, zIndex: 1, flipX: false },
+          { id: 'm_face', emoji: '😸', x: 360, y: 210, fontSize: 90, scaleX: 1, scaleY: 1, rotation: 0, zIndex: 3, flipX: false },
+          { id: 'm_crown', emoji: '👑', x: 360, y: 158, fontSize: 52, scaleX: 1, scaleY: 1, rotation: 0, zIndex: 4, flipX: false },
+          { id: 'm_larm', emoji: '💪', x: 278, y: 296, fontSize: 60, scaleX: 1, scaleY: 1, rotation: -12, zIndex: 2, flipX: false },
+          { id: 'm_rarm', emoji: '✌️', x: 442, y: 296, fontSize: 60, scaleX: 1, scaleY: 1, rotation: 12, zIndex: 2, flipX: false },
+          { id: 'm_lleg', emoji: '👟', x: 328, y: 406, fontSize: 58, scaleX: 1, scaleY: 1, rotation: 0, zIndex: 0, flipX: true },
+          { id: 'm_rleg', emoji: '👟', x: 392, y: 406, fontSize: 58, scaleX: 1, scaleY: 1, rotation: 0, zIndex: 0, flipX: false },
+        ]),
+      ];
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.characters) && parsed.characters.length > 0) return parsed;
+        }
+      } catch {}
+      const starters = createStarters();
+      return {
+        characters: starters,
+        scene: {
+          background: { type: 'preset', presetId: 'park' },
+          instances: [
+            { instanceId: 'inst_1', characterId: starters[0].id, x: 340, y: 420, scale: 0.95, flipX: false, poseRotations: {} },
+            { instanceId: 'inst_2', characterId: starters[1].id, x: 690, y: 425, scale: 0.95, flipX: true, poseRotations: {} },
+          ]
+        }
+      };
+    }
+
+    function persistState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ characters: state.characters, scene: state.scene })); } catch {}
+    }
+
+    const loaded = loadState();
+    const state = {
+      mode: 'build',
+      activeEmojiCat: EMOJI_CATEGORIES[0].id,
+      characters: loaded.characters,
+      scene: loaded.scene,
+      editingCharId: loaded.characters[0].id,
+      characterName: loaded.characters[0].name,
+      pieces: JSON.parse(JSON.stringify(loaded.characters[0].pieces)),
+      history: [],
+      selectedPieceIds: [],
+      multiSelectMode: false,
+      marquee: null,
+      rigNodes: JSON.parse(JSON.stringify(loaded.characters[0].nodes)),
+      rootNodeId: loaded.characters[0].rootNodeId,
+      manualLocks: JSON.parse(JSON.stringify(loaded.characters[0].manualLocks || [])),
+      rigTool: 'select',
+      selectedRigNodeId: null,
+      lockFirstPieceId: null,
+      rigTestPose: {},
+      selectedSceneInstId: loaded.scene.instances[0]?.instanceId || null,
+    };
+
+    const canvas = document.getElementById('studio-canvas');
+    const ctx = canvas.getContext('2d');
+    const hintText = document.getElementById('hint-text');
+    const rigBadge = document.getElementById('rig-badge');
+
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      const tint = btn.dataset.tint || '#ff6b4a';
+      btn.classList.add('kid-btn');
+      btn.style.borderColor = tint + '55';
+      btn.style.background = tint + '18';
+    });
+
+    function setActiveBtn(btn, active, color = '#ff6b4a') {
+      if (!btn) return;
+      const tint = btn.dataset.tint || color;
+      if (active) {
+        btn.style.background = tint;
+        btn.style.color = '#ffffff';
+        btn.style.borderColor = tint;
+        btn.style.boxShadow = `0 2px 8px ${tint}55`;
+      } else {
+        btn.style.background = btn.classList.contains('tool-btn') ? tint + '18' : '';
+        btn.style.color = '';
+        btn.style.borderColor = btn.classList.contains('tool-btn') ? tint + '55' : '';
+        btn.style.boxShadow = '';
+      }
+    }
+
+    function renderEmojiPicker() {
+      const catWrap = document.getElementById('emoji-cats');
+      const grid = document.getElementById('emoji-grid');
+      catWrap.innerHTML = '';
+      for (const cat of EMOJI_CATEGORIES) {
+        const color = CAT_COLORS[cat.id] || '#ff6b4a';
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = `${cat.icon} ${cat.label}`;
+        const active = cat.id === state.activeEmojiCat;
+        b.className = 'kid-btn cat-pill';
+        b.style.background = active ? color : color + '18';
+        b.style.borderColor = active ? color : color + '44';
+        b.style.color = active ? '#ffffff' : 'var(--fg)';
+        b.onclick = () => { state.activeEmojiCat = cat.id; renderEmojiPicker(); };
+        catWrap.appendChild(b);
+      }
+
+      const activeCat = EMOJI_CATEGORIES.find(c => c.id === state.activeEmojiCat) || EMOJI_CATEGORIES[0];
+      const activeColor = CAT_COLORS[activeCat.id] || '#ff6b4a';
+      grid.innerHTML = '';
+      for (const emoji of activeCat.emojis) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = emoji;
+        b.draggable = true;
+        b.className = 'kid-btn emoji-tile';
+        b.style.background = activeColor + '16';
+        b.style.borderColor = activeColor + '38';
+        b.ondragstart = (e) => e.dataTransfer.setData('text/plain', emoji);
+        b.onclick = () => addEmojiToCanvas(emoji);
+        grid.appendChild(b);
+      }
+    }
+
+    function renderCharacterTray() {
+      const tray = document.getElementById('character-tray');
+      const title = document.getElementById('tray-title');
+      const sub = document.getElementById('tray-subtitle');
+      tray.innerHTML = '';
+      if (state.mode === 'scene') {
+        title.textContent = `Stage (${state.scene.instances.length}/${MAX_SCENE_CHARS})`;
+        sub.textContent = 'Tap to drop into scene';
+      } else {
+        title.textContent = 'Saved Puppets';
+        sub.textContent = 'Tap to edit';
+      }
+      state.characters.forEach((ch, idx) => {
+        const accent = TRAY_ACCENTS[idx % TRAY_ACCENTS.length];
+        const card = document.createElement('button');
+        card.type = 'button';
+        const isEditing = state.mode !== 'scene' && state.editingCharId === ch.id;
+        card.className = 'kid-btn tray-card';
+        card.style.borderColor = isEditing ? accent : accent + '55';
+        card.style.background = isEditing ? accent + '26' : accent + '12';
+        const preview = Object.values(ch.pieces).find(p => p.y < 240)?.emoji || ch.icon || '🎭';
+        card.innerHTML = `<span class="tray-card-icon">${preview}</span><div><div class="tray-card-name">${ch.name}</div><div class="tray-card-parts" style="color:${accent}">${Object.keys(ch.nodes).length} parts</div></div>`;
+        card.onclick = () => {
+          if (state.mode === 'scene') {
+            if (state.scene.instances.length >= MAX_SCENE_CHARS) return;
+            const offset = state.scene.instances.length * 145;
+            const inst = { instanceId: 'inst_' + Date.now().toString(36), characterId: ch.id, x: 210 + (offset % 620), y: 420, scale: 0.95, flipX: false, poseRotations: {} };
+            state.scene.instances.push(inst);
+            state.selectedSceneInstId = inst.instanceId;
+            persistState(); updateUI();
+          } else {
+            state.editingCharId = ch.id;
+            state.characterName = ch.name;
+            state.pieces = JSON.parse(JSON.stringify(ch.pieces));
+            state.rigNodes = JSON.parse(JSON.stringify(ch.nodes));
+            state.rootNodeId = ch.rootNodeId;
+            state.manualLocks = JSON.parse(JSON.stringify(ch.manualLocks || []));
+            state.selectedPieceIds = [];
+            state.history = [];
+            document.getElementById('r-char-name').value = ch.name;
+            updateUI();
+          }
+        };
+        tray.appendChild(card);
+      });
+    }
+
+    function updateUI() {
+      const isBuild = state.mode === 'build', isRig = state.mode === 'rig', isScene = state.mode === 'scene';
+      document.getElementById('emoji-sidebar').classList.toggle('hidden', !isBuild);
+      document.getElementById('toolbar-build').classList.toggle('hidden', !isBuild);
+      document.getElementById('toolbar-rig').classList.toggle('hidden', !isRig);
+      document.getElementById('toolbar-scene').classList.toggle('hidden', !isScene);
+
+      const targetW = isScene ? 1040 : 720, targetH = isScene ? 1400 : 1500;
+      const frame = document.getElementById('canvas-frame');
+      frame.className = isScene ? 'canvas-frame-scene' : 'canvas-frame-build';
+      if (canvas.width !== targetW || canvas.height !== targetH) { canvas.width = targetW; canvas.height = targetH; }
+
+      setActiveBtn(document.getElementById('tab-build'), isBuild, '#ff6b4a');
+      setActiveBtn(document.getElementById('tab-rig'), isRig, '#14b8a6');
+      setActiveBtn(document.getElementById('tab-scene'), isScene, '#ec4899');
+      setActiveBtn(document.getElementById('b-multi'), isBuild && state.multiSelectMode, '#0ea5e9');
+      setActiveBtn(document.getElementById('r-tool-select'), isRig && state.rigTool === 'select', '#ff6b4a');
+      setActiveBtn(document.getElementById('r-tool-add'), isRig && state.rigTool === 'add', '#14b8a6');
+      setActiveBtn(document.getElementById('r-tool-lock'), isRig && state.rigTool === 'lock', '#8b5cf6');
+      setActiveBtn(document.getElementById('r-tool-test'), isRig && state.rigTool === 'test', '#f59e0b');
+      document.getElementById('r-reset-pose').classList.toggle('hidden', !(isRig && state.rigTool === 'test'));
+      document.getElementById('r-char-name').value = state.characterName;
+
+      document.querySelectorAll('.preset-btn').forEach(b => setActiveBtn(b, isScene && state.scene.background.type === 'preset' && state.scene.background.presetId === b.dataset.preset));
+      document.getElementById('scene-char-actions').classList.toggle('hidden', !isScene || !state.selectedSceneInstId);
+
+      if (isBuild) {
+        const count = state.selectedPieceIds.length;
+        hintText.textContent = state.multiSelectMode
+          ? 'Multi-Select ON: Tap emojis to group them, then drag, resize, rotate, or copy together!'
+          : 'Drag empty space to select multiple emojis, or tap Multi-Select to pick several.';
+        if (count > 0) { rigBadge.textContent = `${count} selected`; rigBadge.style.background = count > 1 ? '#0ea5e9' : '#ff6b4a'; rigBadge.classList.remove('hidden'); }
+        else rigBadge.classList.add('hidden');
+      } else if (isRig) {
+        const hints = {
+          select: 'Drag any pin to fine-tune a joint pivot. Tap a pin, then Delete Joint to remove a false joint.',
+          add: 'Tap an emoji inside a grouped part (like a bow on a head) to give it its own rotatable joint.',
+          lock: state.lockFirstPieceId ? 'Now tap the SECOND emoji to lock them together!' : 'Tap the FIRST emoji you want to lock together.',
+          test: 'Drag any limb or head to test your puppet joints!'
+        };
+        hintText.textContent = hints[state.rigTool];
+        rigBadge.textContent = `${Object.keys(state.rigNodes).length} rig parts`;
+        rigBadge.style.background = '#14b8a6';
+        rigBadge.classList.remove('hidden');
+      } else {
+        hintText.textContent = 'Drag a puppet’s torso to move them, or drag any arm, leg, or head to animate!';
+        rigBadge.textContent = `${state.scene.instances.length}/${MAX_SCENE_CHARS} on stage`;
+        rigBadge.style.background = '#ec4899';
+        rigBadge.classList.remove('hidden');
+      }
+      renderCharacterTray();
+      draw();
+    }
+
+    function commitPieces(next) {
+      state.history.push(JSON.parse(JSON.stringify(state.pieces)));
+      if (state.history.length > 25) state.history.shift();
+      state.pieces = next;
+    }
+    function getSelectedPieces() { return state.selectedPieceIds.map(id => state.pieces[id]).filter(Boolean); }
+
+    function addEmojiToCanvas(emoji, x = 360, y = 300) {
+      const id = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+      const maxZ = Object.values(state.pieces).reduce((m, p) => Math.max(m, p.zIndex), -1);
+      const jitter = (x === 360 && y === 300) ? ((Object.keys(state.pieces).length % 5) * 16 - 32) : 0;
+      commitPieces({ ...state.pieces, [id]: { id, emoji, x: x + jitter, y: y + jitter, fontSize: 80, scaleX: 1, scaleY: 1, rotation: 0, zIndex: maxZ + 1, flipX: false } });
+      state.selectedPieceIds = [id];
+      updateUI();
+    }
+
+    document.getElementById('tab-build').onclick = () => { state.mode = 'build'; updateUI(); };
+    document.getElementById('tab-rig').onclick = () => {
+      if (!Object.keys(state.pieces).length) return;
+      const rig = autoRigPieces(state.pieces, state.manualLocks);
+      state.rigNodes = rig.nodes; state.rootNodeId = rig.rootNodeId; state.rigTestPose = {}; state.mode = 'rig'; updateUI();
+    };
+    document.getElementById('tab-scene').onclick = () => { state.mode = 'scene'; updateUI(); };
+    document.getElementById('btn-new-char').onclick = () => {
+      state.editingCharId = null; state.characterName = 'New Puppet'; state.pieces = {}; state.rigNodes = {}; state.rootNodeId = ''; state.manualLocks = []; state.selectedPieceIds = []; state.mode = 'build'; updateUI();
+    };
+
+    document.getElementById('b-multi').onclick = () => { state.multiSelectMode = !state.multiSelectMode; updateUI(); };
+    document.getElementById('b-sel-all').onclick = () => { state.selectedPieceIds = Object.keys(state.pieces); updateUI(); };
+    document.getElementById('b-undo').onclick = () => { if (!state.history.length) return; state.pieces = state.history.pop(); state.selectedPieceIds = []; updateUI(); };
+    document.getElementById('b-fwd').onclick = () => {
+      const sel = getSelectedPieces(); if (!sel.length) return;
+      let maxZ = Object.values(state.pieces).reduce((m, x) => Math.max(m, x.zIndex), 0);
+      const next = { ...state.pieces };
+      sel.sort((a, b) => a.zIndex - b.zIndex).forEach(p => { next[p.id] = { ...p, zIndex: ++maxZ }; });
+      commitPieces(next); draw();
+    };
+    document.getElementById('b-bwd').onclick = () => {
+      const sel = getSelectedPieces(); if (!sel.length) return;
+      let minZ = Object.values(state.pieces).reduce((m, x) => Math.min(m, x.zIndex), 0);
+      const next = { ...state.pieces };
+      sel.sort((a, b) => b.zIndex - a.zIndex).forEach(p => { next[p.id] = { ...p, zIndex: --minZ }; });
+      commitPieces(next); draw();
+    };
+    document.getElementById('b-flip').onclick = () => {
+      const sel = getSelectedPieces(); if (!sel.length) return;
+      const gb = mergeBounds(sel.map(getPieceBounds)), next = { ...state.pieces };
+      for (const p of sel) next[p.id] = { ...p, x: sel.length > 1 ? gb.cx - (p.x - gb.cx) : p.x, flipX: !p.flipX, rotation: -p.rotation };
+      commitPieces(next); draw();
+    };
+    document.getElementById('b-dup').onclick = () => {
+      const sel = getSelectedPieces(); if (!sel.length) return;
+      const next = { ...state.pieces }, newIds = [];
+      let maxZ = Object.values(state.pieces).reduce((m, x) => Math.max(m, x.zIndex), 0);
+      sel.forEach((p, idx) => { const cid = 'p_' + Date.now().toString(36) + '_' + idx; next[cid] = { ...p, id: cid, x: p.x + 30, y: p.y + 30, zIndex: ++maxZ }; newIds.push(cid); });
+      commitPieces(next); state.selectedPieceIds = newIds; updateUI();
+    };
+    document.getElementById('b-del').onclick = () => {
+      if (!state.selectedPieceIds.length) return;
+      const next = { ...state.pieces }; for (const id of state.selectedPieceIds) delete next[id];
+      commitPieces(next); state.selectedPieceIds = []; updateUI();
+    };
+    document.getElementById('b-clear').onclick = () => { commitPieces({}); state.selectedPieceIds = []; updateUI(); };
+    document.getElementById('b-go-rig').onclick = () => document.getElementById('tab-rig').click();
+
+    document.getElementById('r-tool-select').onclick = () => { state.rigTool = 'select'; state.lockFirstPieceId = null; state.rigTestPose = {}; updateUI(); };
+    document.getElementById('r-tool-add').onclick = () => { state.rigTool = 'add'; state.lockFirstPieceId = null; state.rigTestPose = {}; updateUI(); };
+    document.getElementById('r-tool-lock').onclick = () => { state.rigTool = 'lock'; state.lockFirstPieceId = null; state.rigTestPose = {}; updateUI(); };
+    document.getElementById('r-tool-test').onclick = () => { state.rigTool = state.rigTool === 'test' ? 'select' : 'test'; state.lockFirstPieceId = null; updateUI(); };
+    document.getElementById('r-reset-pose').onclick = () => { state.rigTestPose = {}; draw(); };
+    document.getElementById('r-tool-del').onclick = () => { if (!state.selectedRigNodeId) return; state.rigNodes = deleteJointNode(state.rigNodes, state.selectedRigNodeId); state.selectedRigNodeId = null; updateUI(); };
+    document.getElementById('r-reauto').onclick = () => { const rig = autoRigPieces(state.pieces, state.manualLocks); state.rigNodes = rig.nodes; state.rootNodeId = rig.rootNodeId; state.rigTestPose = {}; updateUI(); };
+    document.getElementById('r-char-name').oninput = (e) => { state.characterName = e.target.value; };
+    document.getElementById('r-save').onclick = () => {
+      const id = state.editingCharId || ('char_' + Date.now().toString(36));
+      const saved = { id, name: (state.characterName || '').trim() || 'My Puppet', pieces: JSON.parse(JSON.stringify(state.pieces)), nodes: JSON.parse(JSON.stringify(state.rigNodes)), rootNodeId: state.rootNodeId, manualLocks: JSON.parse(JSON.stringify(state.manualLocks)), icon: Object.values(state.pieces)[0]?.emoji || '🎭' };
+      const idx = state.characters.findIndex(c => c.id === id);
+      if (idx >= 0) state.characters[idx] = saved; else state.characters.unshift(saved);
+      state.editingCharId = id;
+      if (!state.scene.instances.some(i => i.characterId === id) && state.scene.instances.length < MAX_SCENE_CHARS) {
+        const inst = { instanceId: 'inst_' + Date.now().toString(36), characterId: id, x: 520, y: 420, scale: 0.95, flipX: false, poseRotations: {} };
+        state.scene.instances.push(inst); state.selectedSceneInstId = inst.instanceId;
+      }
+      persistState(); state.mode = 'scene'; updateUI();
+    };
+
+    document.querySelectorAll('.preset-btn').forEach(b => { b.onclick = () => { state.scene.background = { type: 'preset', presetId: b.dataset.preset }; persistState(); updateUI(); }; });
+    document.querySelectorAll('.swatch-btn').forEach(b => { b.onclick = () => { state.scene.background = { type: 'solid', color: b.dataset.solid }; document.getElementById('s-color-picker').value = b.dataset.solid; persistState(); updateUI(); }; });
+    document.getElementById('s-color-picker').oninput = (e) => { state.scene.background = { type: 'solid', color: e.target.value }; persistState(); updateUI(); };
+    const getSelInst = () => state.scene.instances.find(i => i.instanceId === state.selectedSceneInstId);
+    document.getElementById('s-flip').onclick = () => { const i = getSelInst(); if (i) { i.flipX = !i.flipX; persistState(); draw(); } };
+    document.getElementById('s-grow').onclick = () => { const i = getSelInst(); if (i) { i.scale = Math.min(1.6, i.scale + 0.12); persistState(); draw(); } };
+    document.getElementById('s-shrink').onclick = () => { const i = getSelInst(); if (i) { i.scale = Math.max(0.45, i.scale - 0.12); persistState(); draw(); } };
+    document.getElementById('s-reset').onclick = () => { const i = getSelInst(); if (i) { i.poseRotations = {}; persistState(); draw(); } };
+    document.getElementById('s-remove').onclick = () => { if (!state.selectedSceneInstId) return; state.scene.instances = state.scene.instances.filter(i => i.instanceId !== state.selectedSceneInstId); state.selectedSceneInstId = state.scene.instances[0]?.instanceId || null; persistState(); updateUI(); };
+
+    canvas.addEventListener('dragover', (e) => e.preventDefault());
+    canvas.addEventListener('drop', (e) => { e.preventDefault(); if (state.mode !== 'build') return; const emoji = e.dataTransfer.getData('text/plain'); if (emoji) { const pt = getCanvasPt(e); addEmojiToCanvas(emoji, pt.x, pt.y); } });
+
+    function drawEmojiPiece(p, ox = 0, oy = 0, hl = null) {
+      ctx.save();
+      ctx.translate(p.x - ox, p.y - oy);
+      ctx.rotate(p.rotation * DEG2RAD);
+      ctx.scale(p.flipX ? -p.scaleX : p.scaleX, p.scaleY);
+      ctx.font = `${p.fontSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (hl) { ctx.shadowColor = hl; ctx.shadowBlur = 16; }
+      ctx.fillText(p.emoji, 0, 2);
+      ctx.restore();
+    }
+
+    function drawRigTree(pieces, nodes, nodeId, poseRotations, hlId = null) {
+      const node = nodes[nodeId]; if (!node) return;
+      const pNode = node.parentId ? nodes[node.parentId] : null;
+      ctx.save();
+      ctx.translate(pNode ? node.pivot.x - pNode.pivot.x : 0, pNode ? node.pivot.y - pNode.pivot.y : 0);
+      ctx.rotate((node.restRotation + clampDelta(node, poseRotations[nodeId] || 0)) * DEG2RAD);
+      node.pieceIds.map(id => pieces[id]).filter(Boolean).sort((a, b) => a.zIndex - b.zIndex).forEach(p => drawEmojiPiece(p, node.pivot.x, node.pivot.y, p.id === hlId ? '#8b5cf6' : null));
+      for (const ch of Object.values(nodes)) if (ch.parentId === nodeId) drawRigTree(pieces, nodes, ch.id, poseRotations, hlId);
+      ctx.restore();
+    }
+
+    function drawSceneBackground(bg) {
+      const W = canvas.width, H = canvas.height;
+      if (bg.type === 'solid') { ctx.fillStyle = bg.color; ctx.fillRect(0, 0, W, H); return; }
+      if (bg.presetId === 'park') {
+        const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#7dd3fc'); g.addColorStop(0.65, '#e0f2fe'); g.addColorStop(1, '#bbf7d0');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(W - 110, 90, 48, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        [[150,95,34],[186,88,40],[224,96,30],[540,78,28],[574,72,36],[606,80,26]].forEach(([x,y,r]) => { ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); });
+        ctx.fillStyle = '#86efac'; ctx.beginPath(); ctx.arc(240, H - 140, 340, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.arc(W - 220, H - 120, 380, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(0, H - 240, W, 240);
+        ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.moveTo(W/2 - 70, H - 240); ctx.lineTo(W/2 + 70, H - 240); ctx.lineTo(W/2 + 160, H); ctx.lineTo(W/2 - 160, H); ctx.fill();
+        [[95, H - 335, 52], [W - 105, H - 320, 48]].forEach(([tx, ty, r]) => {
+          ctx.fillStyle = '#92400e'; ctx.fillRect(tx - 12, ty + 20, 24, 110);
+          ctx.fillStyle = '#16a34a'; ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (bg.presetId === 'forest') {
+        const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1e3a5f'); g.addColorStop(0.55, '#2d6a4f'); g.addColorStop(1, '#1b4332');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(254, 249, 195, 0.18)'; ctx.beginPath(); ctx.arc(W/2, 120, 72, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(W/2, 120, 36, 0, Math.PI * 2); ctx.fill();
+        [0.08, 0.21, 0.34, 0.65, 0.78, 0.91].forEach((frac, i) => {
+          const tx = W * frac;
+          ctx.fillStyle = '#4a2c1d'; ctx.fillRect(tx - 12, H - 310, 24, 160);
+          ctx.fillStyle = i % 2 === 0 ? '#1b4332' : '#2d6a4f';
+          ctx.beginPath(); ctx.moveTo(tx, 220 + (i % 2) * 40); ctx.lineTo(tx - 74, H - 230); ctx.lineTo(tx + 74, H - 230); ctx.closePath(); ctx.fill();
+        });
+        ctx.fillStyle = '#14532d'; ctx.fillRect(0, H - 210, W, 210);
+      } else if (bg.presetId === 'mall') {
+        const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#e0e7ff'); g.addColorStop(0.65, '#f8fafc'); g.addColorStop(1, '#e2e8f0');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(186,230,253,0.75)'; ctx.fillRect(90, 28, W - 180, 90);
+        const shopW = Math.floor((W - 160) / 3);
+        [[50, '#fce7f3', '#f472b6', 'BOWS & TOYS'], [80 + shopW, '#fef3c7', '#f59e0b', 'SWEET TREATS'], [110 + shopW * 2, '#dcfce7', '#34d399', 'PET PLAZA']].forEach(([sx, fill, stroke, label]) => {
+          ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 4;
+          ctx.fillRect(sx, 180, shopW, H - 450); ctx.strokeRect(sx, 180, shopW, H - 450);
+          ctx.fillStyle = stroke; ctx.fillRect(sx + 16, 198, shopW - 32, 36);
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label, sx + shopW / 2, 221);
+        });
+        ctx.fillStyle = '#f1f5f9'; ctx.fillRect(0, H - 250, W, 250);
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, H - 250); ctx.lineTo(W, H - 250); ctx.stroke();
+      } else {
+        ctx.fillStyle = '#fef3c7'; ctx.fillRect(0, 0, W, H - 240);
+        ctx.fillStyle = '#bae6fd'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 12;
+        ctx.fillRect(W/2 - 160, 80, 320, 210); ctx.strokeRect(W/2 - 160, 80, 320, 210);
+        ctx.beginPath(); ctx.moveTo(W/2, 80); ctx.lineTo(W/2, 290); ctx.moveTo(W/2 - 160, 185); ctx.lineTo(W/2 + 160, 185); ctx.stroke();
+        ctx.fillStyle = '#f5d0a9'; ctx.fillRect(0, H - 240, W, 240);
+        ctx.fillStyle = '#fda4af'; ctx.beginPath(); ctx.ellipse(W/2, H - 105, 280, 56, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function getSelectionHandles(selPieces) {
+      const b = mergeBounds(selPieces.map(getPieceBounds));
+      return { bounds: b, scaleHandle: { x: b.right, y: b.bottom }, rotHandle: { x: b.cx, y: b.top - 28 } };
+    }
+
+    function draw() {
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      if (state.mode === 'build') {
+        ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = '#e7ddd0'; ctx.setLineDash([4, 6]);
+        ctx.beginPath(); ctx.moveTo(W / 2, 20); ctx.lineTo(W / 2, H - 20); ctx.stroke(); ctx.setLineDash([]);
+        Object.values(state.pieces).sort((a, b) => a.zIndex - b.zIndex).forEach(p => drawEmojiPiece(p));
+
+        const selPieces = getSelectedPieces();
+        if (selPieces.length > 0) {
+          if (selPieces.length > 1) {
+            ctx.save(); ctx.strokeStyle = 'rgba(14,165,233,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+            selPieces.forEach(sp => { const sb = getPieceBounds(sp); ctx.strokeRect(sb.left, sb.top, sb.width, sb.height); });
+            ctx.restore();
+          }
+          const { bounds: b, scaleHandle, rotHandle } = getSelectionHandles(selPieces);
+          ctx.save();
+          ctx.strokeStyle = selPieces.length > 1 ? '#0ea5e9' : '#ff6b4a'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
+          ctx.strokeRect(b.left, b.top, b.width, b.height); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.moveTo(b.cx, b.top); ctx.lineTo(rotHandle.x, rotHandle.y); ctx.stroke();
+          ctx.fillStyle = '#14b8a6'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(rotHandle.x, rotHandle.y, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = selPieces.length > 1 ? '#0ea5e9' : '#ff6b4a';
+          ctx.beginPath(); ctx.arc(scaleHandle.x, scaleHandle.y, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+        if (state.marquee) {
+          const m = state.marquee, x = Math.min(m.x1, m.x2), y = Math.min(m.y1, m.y2), w = Math.abs(m.x2 - m.x1), h = Math.abs(m.y2 - m.y1);
+          ctx.save(); ctx.fillStyle = 'rgba(14,165,233,0.14)'; ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+          ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); ctx.restore();
+        }
+        return;
+      }
+
+      if (state.mode === 'rig') {
+        ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, W, H);
+        const root = state.rigNodes[state.rootNodeId];
+        if (root) {
+          ctx.save(); ctx.translate(root.pivot.x, root.pivot.y);
+          drawRigTree(state.pieces, state.rigNodes, state.rootNodeId, state.rigTool === 'test' ? state.rigTestPose : {}, state.lockFirstPieceId);
+          ctx.restore();
+          if (state.rigTool !== 'test') {
+            for (const n of Object.values(state.rigNodes)) {
+              if (!n.parentId || !state.rigNodes[n.parentId]) continue;
+              const p = state.rigNodes[n.parentId];
+              ctx.save(); ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
+              ctx.beginPath(); ctx.moveTo(p.pivot.x, p.pivot.y); ctx.lineTo(n.pivot.x, n.pivot.y); ctx.stroke(); ctx.restore();
+            }
+            for (const n of Object.values(state.rigNodes)) {
+              const isRoot = n.parentId === null, isSel = state.selectedRigNodeId === n.id;
+              ctx.save(); ctx.fillStyle = isRoot ? '#14b8a6' : isSel ? '#f59e0b' : '#ff6b4a'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+              ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 6;
+              ctx.beginPath(); ctx.arc(n.pivot.x, n.pivot.y, isRoot ? 12 : 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+            }
+          }
+        }
+        return;
+      }
+
+      drawSceneBackground(state.scene.background);
+      const charMap = new Map(state.characters.map(c => [c.id, c]));
+      for (const inst of state.scene.instances) {
+        const rig = charMap.get(inst.characterId);
+        if (!rig || !rig.rootNodeId) continue;
+        ctx.save(); ctx.translate(inst.x, inst.y); ctx.scale(inst.flipX ? -inst.scale : inst.scale, inst.scale);
+        drawRigTree(rig.pieces, rig.nodes, rig.rootNodeId, inst.poseRotations || {}); ctx.restore();
+        if (inst.instanceId === state.selectedSceneInstId) {
+          ctx.save(); ctx.strokeStyle = 'rgba(255,107,74,0.75)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]);
+          ctx.beginPath(); ctx.arc(inst.x, inst.y, 18, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        }
+      }
+    }
+
+    function getCanvasPt(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: ((e.clientX - rect.left) / rect.width) * canvas.width, y: ((e.clientY - rect.top) / rect.height) * canvas.height };
+    }
+    function hitTestPiece(pieces, pt) {
+      for (const p of Object.values(pieces).sort((a, b) => b.zIndex - a.zIndex)) {
+        const b = getPieceBounds(p);
+        if (pt.x >= b.left && pt.x <= b.right && pt.y >= b.top && pt.y <= b.bottom) return p;
+      }
+      return null;
+    }
+    function hitTestRigPieceInWorld(rig, poseRotations, inst, pt) {
+      const wts = computeWorldTransforms(rig.nodes, rig.rootNodeId, poseRotations, inst), cands = [];
+      for (const node of Object.values(rig.nodes)) {
+        const wt = wts[node.id]; if (!wt) continue;
+        const flipSign = inst.flipX ? -1 : 1, rad = wt.worldRotation * DEG2RAD, cos = Math.cos(rad), sin = Math.sin(rad);
+        for (const pid of node.pieceIds) {
+          const p = rig.pieces[pid]; if (!p) continue;
+          const lx = (p.x - node.pivot.x) * inst.scale * flipSign, ly = (p.y - node.pivot.y) * inst.scale;
+          const dist = Math.hypot(pt.x - (wt.pivotX + lx * cos - ly * sin), pt.y - (wt.pivotY + lx * sin + ly * cos));
+          if (dist <= Math.max(28, p.fontSize * Math.max(p.scaleX, p.scaleY) * inst.scale * 0.52)) {
+            cands.push({ node, piece: p, priority: (node.parentId !== null ? 1000 : 0) + p.zIndex, dist });
+          }
+        }
+      }
+      cands.sort((a, b) => b.priority - a.priority || a.dist - b.dist);
+      return cands[0] || null;
+    }
+
+    let drag = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      const pt = getCanvasPt(e);
+
+      if (state.mode === 'build') {
+        const selPieces = getSelectedPieces();
+        if (selPieces.length > 0) {
+          const { bounds: b, scaleHandle, rotHandle } = getSelectionHandles(selPieces);
+          const snapshot = selPieces.map(p => ({ id: p.id, x: p.x, y: p.y, scaleX: p.scaleX, scaleY: p.scaleY, rotation: p.rotation }));
+          if (Math.hypot(pt.x - scaleHandle.x, pt.y - scaleHandle.y) <= 26) {
+            state.history.push(JSON.parse(JSON.stringify(state.pieces)));
+            drag = { type: 'build_scale', cx: b.cx, cy: b.cy, startDist: Math.max(12, Math.hypot(pt.x - b.cx, pt.y - b.cy)), snapshot }; return;
+          }
+          if (Math.hypot(pt.x - rotHandle.x, pt.y - rotHandle.y) <= 26) {
+            state.history.push(JSON.parse(JSON.stringify(state.pieces)));
+            drag = { type: 'build_rot', cx: b.cx, cy: b.cy, startAngle: Math.atan2(pt.y - b.cy, pt.x - b.cx) * RAD2DEG, snapshot }; return;
+          }
+        }
+        const hit = hitTestPiece(state.pieces, pt), additive = e.shiftKey || state.multiSelectMode;
+        if (hit) {
+          const alreadySel = state.selectedPieceIds.includes(hit.id);
+          if (additive) {
+            if (alreadySel) { state.selectedPieceIds = state.selectedPieceIds.filter(id => id !== hit.id); updateUI(); return; }
+            state.selectedPieceIds = [...state.selectedPieceIds, hit.id];
+          } else if (!alreadySel) state.selectedPieceIds = [hit.id];
+          state.history.push(JSON.parse(JSON.stringify(state.pieces)));
+          drag = { type: 'build_move', startX: pt.x, startY: pt.y, snapshot: getSelectedPieces().map(p => ({ id: p.id, x: p.x, y: p.y })) };
+          updateUI(); return;
+        }
+        if (selPieces.length > 1) {
+          const { bounds: b } = getSelectionHandles(selPieces);
+          if (pt.x >= b.left && pt.x <= b.right && pt.y >= b.top && pt.y <= b.bottom) {
+            state.history.push(JSON.parse(JSON.stringify(state.pieces)));
+            drag = { type: 'build_move', startX: pt.x, startY: pt.y, snapshot: selPieces.map(p => ({ id: p.id, x: p.x, y: p.y })) }; return;
+          }
+        }
+        if (!additive) state.selectedPieceIds = [];
+        state.marquee = { x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y, baseIds: [...state.selectedPieceIds] };
+        drag = { type: 'build_marquee' }; updateUI(); return;
+      }
+
+      if (state.mode === 'rig') {
+        if (state.rigTool === 'test') {
+          const root = state.rigNodes[state.rootNodeId]; if (!root) return;
+          const fakeInst = { x: root.pivot.x, y: root.pivot.y, scale: 1, flipX: false };
+          const hit = hitTestRigPieceInWorld({ pieces: state.pieces, nodes: state.rigNodes, rootNodeId: state.rootNodeId }, state.rigTestPose, fakeInst, pt);
+          if (hit && hit.node.parentId) {
+            const wt = computeWorldTransforms(state.rigNodes, state.rootNodeId, state.rigTestPose, fakeInst)[hit.node.id];
+            drag = { type: 'rig_test', nodeId: hit.node.id, initAngle: Math.atan2(pt.y - wt.pivotY, pt.x - wt.pivotX) * RAD2DEG, initDelta: state.rigTestPose[hit.node.id] || 0 };
+          }
+          return;
+        }
+        if (state.rigTool === 'select') {
+          for (const n of Object.values(state.rigNodes)) {
+            if (Math.hypot(pt.x - n.pivot.x, pt.y - n.pivot.y) <= 22) { state.selectedRigNodeId = n.id; drag = { type: 'rig_pin', nodeId: n.id }; draw(); return; }
+          }
+          state.selectedRigNodeId = null; draw(); return;
+        }
+        const hitPiece = hitTestPiece(state.pieces, pt); if (!hitPiece) return;
+        if (state.rigTool === 'add') {
+          const res = addJointForPiece(state.rigNodes, state.pieces, hitPiece.id);
+          if (res.createdNodeId) { state.rigNodes = res.nodes; state.selectedRigNodeId = res.createdNodeId; state.rigTool = 'select'; updateUI(); }
+        } else if (state.rigTool === 'lock') {
+          if (!state.lockFirstPieceId) { state.lockFirstPieceId = hitPiece.id; updateUI(); }
+          else if (state.lockFirstPieceId !== hitPiece.id) {
+            const res = lockTwoPieces(state.rigNodes, state.manualLocks, state.lockFirstPieceId, hitPiece.id);
+            state.rigNodes = res.nodes; state.manualLocks = res.manualLocks; state.lockFirstPieceId = null; state.rigTool = 'select'; updateUI();
+          }
+        }
+        return;
+      }
+
+      const charMap = new Map(state.characters.map(c => [c.id, c]));
+      for (let i = state.scene.instances.length - 1; i >= 0; i--) {
+        const inst = state.scene.instances[i], rig = charMap.get(inst.characterId);
+        if (!rig) continue;
+        const hit = hitTestRigPieceInWorld(rig, inst.poseRotations || {}, inst, pt);
+        if (hit) {
+          state.selectedSceneInstId = inst.instanceId;
+          state.scene.instances.splice(i, 1); state.scene.instances.push(inst);
+          if (hit.node.parentId === null) drag = { type: 'scene_torso', instanceId: inst.instanceId, startPtrX: pt.x, startPtrY: pt.y, startX: inst.x, startY: inst.y };
+          else {
+            const wt = computeWorldTransforms(rig.nodes, rig.rootNodeId, inst.poseRotations || {}, inst)[hit.node.id];
+            drag = { type: 'scene_limb', instanceId: inst.instanceId, nodeId: hit.node.id, initAngle: Math.atan2(pt.y - wt.pivotY, pt.x - wt.pivotX) * RAD2DEG, initDelta: (inst.poseRotations && inst.poseRotations[hit.node.id]) || 0 };
+          }
+          updateUI(); return;
+        }
+      }
+      state.selectedSceneInstId = null; updateUI();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const pt = getCanvasPt(e);
+      if (drag.type === 'build_move') {
+        const dx = pt.x - drag.startX, dy = pt.y - drag.startY;
+        drag.snapshot.forEach(item => { const p = state.pieces[item.id]; if (p) { p.x = Math.max(20, Math.min(canvas.width - 20, item.x + dx)); p.y = Math.max(20, Math.min(canvas.height - 20, item.y + dy)); } });
+        draw();
+      } else if (drag.type === 'build_scale') {
+        const ratio = Math.max(0.25, Math.min(3.5, Math.max(12, Math.hypot(pt.x - drag.cx, pt.y - drag.cy)) / drag.startDist));
+        drag.snapshot.forEach(item => { const p = state.pieces[item.id]; if (p) { p.scaleX = item.scaleX * ratio; p.scaleY = item.scaleY * ratio; p.x = drag.cx + (item.x - drag.cx) * ratio; p.y = drag.cy + (item.y - drag.cy) * ratio; } });
+        draw();
+      } else if (drag.type === 'build_rot') {
+        const dDeg = Math.atan2(pt.y - drag.cy, pt.x - drag.cx) * RAD2DEG - drag.startAngle;
+        const rad = dDeg * DEG2RAD, cos = Math.cos(rad), sin = Math.sin(rad);
+        drag.snapshot.forEach(item => { const p = state.pieces[item.id]; if (p) { const ox = item.x - drag.cx, oy = item.y - drag.cy; p.x = drag.cx + ox * cos - oy * sin; p.y = drag.cy + ox * sin + oy * cos; p.rotation = item.rotation + dDeg; } });
+        draw();
+      } else if (drag.type === 'build_marquee' && state.marquee) {
+        state.marquee.x2 = pt.x; state.marquee.y2 = pt.y;
+        const left = Math.min(state.marquee.x1, state.marquee.x2), right = Math.max(state.marquee.x1, state.marquee.x2);
+        const top = Math.min(state.marquee.y1, state.marquee.y2), bottom = Math.max(state.marquee.y1, state.marquee.y2);
+        const hitIds = new Set(state.marquee.baseIds);
+        for (const p of Object.values(state.pieces)) { const b = getPieceBounds(p); if (b.right >= left && b.left <= right && b.bottom >= top && b.top <= bottom) hitIds.add(p.id); }
+        state.selectedPieceIds = Array.from(hitIds); draw();
+      } else if (drag.type === 'rig_pin') {
+        const n = state.rigNodes[drag.nodeId]; if (n) { n.pivot = { x: Math.max(15, Math.min(canvas.width - 15, pt.x)), y: Math.max(15, Math.min(canvas.height - 15, pt.y)) }; n.isAutoDetected = false; draw(); }
+      } else if (drag.type === 'rig_test') {
+        const root = state.rigNodes[state.rootNodeId], node = state.rigNodes[drag.nodeId]; if (!root || !node) return;
+        const wt = computeWorldTransforms(state.rigNodes, state.rootNodeId, state.rigTestPose, { x: root.pivot.x, y: root.pivot.y, scale: 1, flipX: false })[node.id];
+        state.rigTestPose[node.id] = clampDelta(node, drag.initDelta + normAngle(Math.atan2(pt.y - wt.pivotY, pt.x - wt.pivotX) * RAD2DEG - drag.initAngle));
+        draw();
+      } else if (drag.type === 'scene_torso') {
+        const inst = state.scene.instances.find(i => i.instanceId === drag.instanceId);
+        if (inst) { inst.x = Math.max(40, Math.min(canvas.width - 40, drag.startX + (pt.x - drag.startPtrX))); inst.y = Math.max(40, Math.min(canvas.height - 40, drag.startY + (pt.y - drag.startPtrY))); draw(); }
+      } else if (drag.type === 'scene_limb') {
+        const inst = state.scene.instances.find(i => i.instanceId === drag.instanceId);
+        const rig = inst && state.characters.find(c => c.id === inst.characterId);
+        if (!inst || !rig) return;
+        const node = rig.nodes[drag.nodeId]; if (!node || !node.parentId) return;
+        const parentNode = rig.nodes[node.parentId];
+        const wts = computeWorldTransforms(rig.nodes, rig.rootNodeId, inst.poseRotations || {}, inst);
+        if (parentNode && parentNode.parentId && parentNode.role === 'limb') {
+          const gpWT = wts[parentNode.parentId], shWT = wts[parentNode.id], fp = rig.pieces[node.pieceIds[0]];
+          if (gpWT && shWT && fp) {
+            const ik = solveTwoBoneIK({ x: shWT.pivotX, y: shWT.pivotY }, { x: node.pivot.x - parentNode.pivot.x, y: node.pivot.y - parentNode.pivot.y }, { x: fp.x - node.pivot.x, y: fp.y - node.pivot.y }, pt, gpWT.worldRotation, inst.scale, inst.flipX);
+            inst.poseRotations[parentNode.id] = ik.upperDelta; inst.poseRotations[node.id] = ik.lowerDelta; draw(); return;
+          }
+        }
+        const wt = wts[node.id], flipSign = inst.flipX ? -1 : 1;
+        inst.poseRotations[node.id] = clampDelta(node, drag.initDelta + normAngle(Math.atan2(pt.y - wt.pivotY, pt.x - wt.pivotX) * RAD2DEG - drag.initAngle) * flipSign);
+        draw();
+      }
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      if (drag && (drag.type === 'scene_torso' || drag.type === 'scene_limb')) persistState();
+      if (drag && drag.type === 'build_marquee') { state.marquee = null; drag = null; updateUI(); return; }
+      drag = null;
+    });
+
+    renderEmojiPicker();
+    updateUI();
+  </script>
+</body>
+</html>
